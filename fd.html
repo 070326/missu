@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Для единственной и нежной</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1c1a17;
+      --bg-wall: #1e1b16;
+      --bg-card: rgba(48, 44, 38, 0.78);
+      --text: #e8e0d4;
+      --text-muted: #a89e8e;
+      --text-dim: #7a7268;
+      --olive: #6b7355;
+      --olive-light: #8a9470;
+      --beige: #d4c8b4;
+      --gold: #c4a574;
+      --gold-soft: #dbc9a0;
+      --line: rgba(212, 200, 180, 0.14);
+      --glow: rgba(196, 165, 116, 0.18);
+      --shadow: 0 24px 56px rgba(0, 0, 0, 0.5);
+      --lamp-glow: rgba(255, 210, 140, 0);
+      --side-w: clamp(110px, 20vw, 260px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Manrope', sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Rich textured side walls */
+    .wall {
+      position: fixed;
+      top: 0; bottom: 0;
+      width: var(--side-w);
+      z-index: 2;
+      pointer-events: none;
+      background-color: var(--bg-wall);
+      background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 30h60M30 0v60' stroke='rgba(0,0,0,0.04)' stroke-width='0.5'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.025) 3px, rgba(0,0,0,0.025) 6px),
+        repeating-linear-gradient(90deg, transparent, transparent 8px, rgba(255,255,255,0.015) 8px, rgba(255,255,255,0.015) 9px),
+        linear-gradient(180deg, rgba(0,0,0,0.25) 0%, transparent 25%, transparent 75%, rgba(0,0,0,0.3) 100%);
+    }
+    .wall-left { left: 0; border-right: 1px solid var(--line); }
+    .wall-right { right: 0; border-left: 1px solid var(--line); }
+
+    /* Ground strip between wall and content */
+    .side-ground {
+      position: fixed;
+      bottom: 0;
+      width: var(--side-w);
+      height: 28vh;
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent, rgba(20,18,14,0.6) 40%, rgba(28,25,20,0.95));
+    }
+    .side-ground-left { left: 0; }
+    .side-ground-right { right: 0; }
+
+    /* Bench + lamppost scene */
+    .side-scene {
+      position: fixed;
+      bottom: 8vh;
+      width: var(--side-w);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 0;
+    }
+    .side-scene-left { left: 0; }
+
+    .bench-svg {
+      width: 85%;
+      max-width: 200px;
+      opacity: 0.85;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4));
+    }
+
+    .lamp-post {
+      position: absolute;
+      right: 12%;
+      bottom: 0;
+      width: 50px;
+      height: 200px;
+      cursor: pointer;
+      pointer-events: auto;
+      background: none;
+      border: none;
+      padding: 0;
+      outline: none;
+    }
+    .lamp-post svg { width: 100%; height: 100%; }
+
+    .lamp-glass { transition: fill 0.6s ease, filter 0.6s ease; }
+    .lamp-post.lit .lamp-glass {
+      fill: #ffe4a8;
+      filter: drop-shadow(0 0 18px #ffd080) drop-shadow(0 0 40px rgba(255, 200, 100, 0.6));
+    }
+    .lamp-post.lit .lamp-pole { fill: #5a5040; }
+
+    .lamp-light-cone {
+      position: fixed;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      width: 280px;
+      height: 320px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 210, 130, 0.35) 0%, rgba(255, 190, 100, 0.12) 35%, transparent 70%);
+      transform: translateX(-50%);
+    }
+    .lamp-light-cone.on { opacity: 1; }
+
+    /* Main layout */
+    .page {
+      position: relative;
+      z-index: 5;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2.5rem calc(var(--side-w) * 0.15 + 1rem) 4rem;
+    }
+
+    .display {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      padding: 2rem 2rem 2.25rem;
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      backdrop-filter: blur(24px);
+      box-shadow: var(--shadow);
+      transition: transform 0.35s ease, border-color 0.35s ease;
+    }
+    header:hover {
+      transform: translateY(-2px);
+      border-color: rgba(212, 200, 180, 0.22);
+    }
+    header .line1 {
+      font-size: clamp(1.1rem, 3vw, 1.35rem);
+      color: var(--gold-soft);
+      letter-spacing: 0.06em;
+      margin-bottom: 0.5rem;
+    }
+    header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.2rem, 6vw, 3.2rem);
+      color: var(--beige);
+      font-weight: 500;
+      line-height: 1.15;
+    }
+    header .sub {
+      margin-top: 1rem;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* Blocks */
+    .block {
+      background: var(--bg-card);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 2rem 2.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+      transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .block:hover {
+      border-color: rgba(212, 200, 180, 0.22);
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+    }
+    .block.interactive:active { transform: scale(0.995); }
+
+    .block-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--gold-soft);
+      margin-bottom: 1.25rem;
+    }
+    .block-title span {
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      font-family: 'Manrope', sans-serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    /* Timer */
+    .timer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      text-align: center;
+    }
+    .timer-cell {
+      padding: 1.25rem 0.75rem;
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+    .timer-cell:hover {
+      background: rgba(196, 165, 116, 0.1);
+      transform: translateY(-3px);
+    }
+    .timer-cell .num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.2rem, 7vw, 3.5rem);
+      font-weight: 600;
+      color: var(--beige);
+      line-height: 1;
+    }
+    .timer-cell .num.tick { animation: tick 0.35s ease; }
+    @keyframes tick {
+      50% { transform: scale(1.1); }
+    }
+    .timer-cell .unit {
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 0.5rem;
+    }
+    .timer-done {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.2rem;
+      font-style: italic;
+      text-align: center;
+      color: var(--gold-soft);
+      animation: breathe 2.5s ease infinite;
+    }
+    @keyframes breathe { 50% { opacity: 0.65; } }
+
+    .thoughts {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .thoughts strong {
+      color: var(--gold);
+      font-weight: 500;
+      display: inline-block;
+    }
+    .thoughts strong.bounce { animation: tick 0.4s ease; }
+
+    /* Slot — bigger */
+    .slot-wrap { text-align: center; }
+    .slot-machine {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin: 1.75rem 0;
+      padding: 1.5rem;
+      background: rgba(0,0,0,0.2);
+      border-radius: 20px;
+      border: 1px solid var(--line);
+    }
+    .slot-reel {
+      width: clamp(90px, 18vw, 120px);
+      height: clamp(110px, 22vw, 140px);
+      background: rgba(0, 0, 0, 0.4);
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(3rem, 8vw, 4rem);
+      box-shadow: inset 0 4px 16px rgba(0,0,0,0.3);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .slot-reel.win {
+      border-color: var(--gold);
+      box-shadow: inset 0 0 30px rgba(255, 180, 100, 0.2), 0 0 24px rgba(255, 150, 80, 0.3);
+      animation: reelWin 0.5s ease 3;
+    }
+    @keyframes reelWin {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .slot-btn {
+      font-family: 'Manrope', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 1rem 2.75rem;
+      background: linear-gradient(145deg, var(--olive-light), var(--olive));
+      color: var(--beige);
+      border: 1px solid rgba(138, 148, 112, 0.4);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .slot-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px var(--glow);
+    }
+    .slot-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .slot-hint { font-size: 0.78rem; color: var(--text-dim); margin-top: 1rem; }
+
+    /* Wish */
+    .wish-block {
+      cursor: pointer;
+      text-align: center;
+      padding: 2.5rem 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .wish-block::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, var(--glow) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .wish-block:hover::before { opacity: 1; }
+    .wish-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.3rem, 4vw, 1.75rem);
+      font-style: italic;
+      color: var(--beige);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      position: relative;
+    }
+    .wish-text.fade { opacity: 0; transform: translateY(10px); }
+    .wish-tap {
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 1.25rem;
+    }
+
+    /* Poetry */
+    .poem {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.1rem, 3.5vw, 1.3rem);
+      font-style: italic;
+      line-height: 1.9;
+      color: var(--beige);
+      text-align: center;
+      padding: 0.75rem 0;
+      cursor: default;
+      transition: color 0.3s ease;
+    }
+    .poem:hover { color: var(--gold-soft); }
+    .poem + .poem {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--line);
+    }
+    .poem .author {
+      display: block;
+      margin-top: 0.75rem;
+      font-size: 0.75rem;
+      font-style: normal;
+      color: var(--text-dim);
+      letter-spacing: 0.1em;
+    }
+
+    /* Anti-stress bubbles */
+    .stress-area {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+      gap: 10px;
+      padding: 1rem 0;
+      max-width: 100%;
+    }
+    .stress-bubble {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid rgba(212, 200, 180, 0.2);
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.12), rgba(138, 148, 112, 0.15) 50%, rgba(0,0,0,0.2));
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      box-shadow: inset 0 -3px 8px rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .stress-bubble:hover { transform: scale(1.08); }
+    .stress-bubble.popped {
+      animation: popBubble 0.35s ease forwards;
+      pointer-events: none;
+    }
+    @keyframes popBubble {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.5; }
+      100% { transform: scale(0); opacity: 0; }
+    }
+    .stress-reset {
+      margin-top: 1rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      background: none;
+      border: 1px solid var(--line);
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .stress-reset:hover { border-color: var(--gold); color: var(--beige); }
+    .stress-counter {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Modal */
+    #complimentModal {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: rgba(12, 11, 9, 0.8);
+      backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    #complimentModal.show { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      max-width: 460px;
+      width: 100%;
+      padding: 2.5rem 2rem;
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      text-align: center;
+      transform: scale(0.92);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: var(--shadow);
+    }
+    #complimentModal.show .modal-card { transform: scale(1); }
+    .modal-card p {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.3rem, 4vw, 1.7rem);
+      font-style: italic;
+      line-height: 1.55;
+      color: var(--beige);
+    }
+
+    /* Fireworks overlay */
+    #fireworkOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9800;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    #fireworkOverlay.active {
+      opacity: 1;
+      background: radial-gradient(ellipse at center, rgba(255, 180, 100, 0.25) 0%, transparent 60%);
+    }
+    .fw-particle {
+      position: fixed;
+      z-index: 9810;
+      pointer-events: none;
+      font-size: 1.5rem;
+      animation: fwBurst 1.8s ease-out forwards;
+    }
+    @keyframes fwBurst {
+      0% { transform: translate(0,0) scale(0.3); opacity: 1; }
+      100% { transform: translate(var(--fx), var(--fy)) scale(1.2) rotate(360deg); opacity: 0; }
+    }
+    .fw-fall {
+      position: fixed;
+      z-index: 9805;
+      pointer-events: none;
+      animation: fwFallDown 3s linear forwards;
+    }
+    @keyframes fwFallDown {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0.2; }
+    }
+    .fw-center-msg {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      z-index: 9820;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-style: italic;
+      color: #ffe8c0;
+      text-align: center;
+      text-shadow: 0 0 30px rgba(255, 180, 80, 0.8);
+      pointer-events: none;
+      animation: fwMsgPop 3s ease forwards;
+      padding: 0 1.5rem;
+      max-width: 90vw;
+    }
+    @keyframes fwMsgPop {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      15% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      75% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    }
+
+    /* Particles */
+    #particles-layer, #float-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      overflow: hidden;
+    }
+    #float-layer { z-index: 51; }
+    .fall-item, .float-click {
+      position: absolute;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+    .petal {
+      width: 22px; height: 22px;
+      background: radial-gradient(ellipse at 30% 30%, var(--beige), var(--gold-soft));
+      border-radius: 50% 0 50% 50%;
+      opacity: 0.55;
+    }
+    .petal.alt {
+      background: radial-gradient(ellipse at 30% 30%, #e8dfd0, var(--olive-light));
+      border-radius: 50% 50% 0 50%;
+    }
+    .star-item {
+      font-size: 14px;
+      color: var(--gold-soft);
+      text-shadow: 0 0 10px var(--glow);
+    }
+    .float-click { animation: floatY 5s ease-in-out infinite; }
+    @keyframes floatY {
+      50% { transform: translateY(-14px); }
+    }
+    .burst {
+      position: fixed;
+      pointer-events: none;
+      z-index: 8999;
+      border-radius: 50%;
+      animation: burstOut 0.7s ease forwards;
+    }
+    @keyframes burstOut {
+      to { transform: translate(var(--bx), var(--by)) scale(0); opacity: 0; }
+    }
+
+    #secretOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(12, 11, 9, 0.88);
+      backdrop-filter: blur(16px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    #secretOverlay.show { display: flex; }
+
+    @media (max-width: 900px) {
+      .side-scene, .lamp-light-cone { display: none; }
+      .wall { width: 40px; }
+      .side-ground { width: 40px; }
+      :root { --side-w: 40px; }
+    }
+    @media (max-width: 600px) {
+      .page { padding: 1.5rem 0.75rem 3rem; }
+      .block { padding: 1.5rem 1.25rem; }
+      .slot-machine { gap: 0.5rem; padding: 1rem; }
+      .timer-grid { gap: 0.5rem; }
+      .stress-area { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wall wall-left"></div>
+  <div class="wall wall-right"></div>
+  <div class="side-ground side-ground-left"></div>
+  <div class="side-ground side-ground-right"></div>
+
+  <div class="lamp-light-cone" id="lampCone"></div>
+
+  <div class="side-scene side-scene-left">
+    <svg class="bench-svg" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="45" width="160" height="8" rx="2" fill="#3d3528"/>
+      <rect x="25" y="38" width="150" height="6" rx="2" fill="#4a4032"/>
+      <rect x="30" y="53" width="6" height="22" rx="1" fill="#2e2820"/>
+      <rect x="164" y="53" width="6" height="22" rx="1" fill="#2e2820"/>
+      <rect x="30" y="32" width="140" height="5" rx="1" fill="#5a4e3c" opacity="0.7"/>
+    </svg>
+    <button class="lamp-post" id="lampPost" aria-label="Включить фонарь">
+      <svg viewBox="0 0 60 200" xmlns="http://www.w3.org/2000/svg">
+        <rect class="lamp-pole" x="27" y="60" width="6" height="140" fill="#3a3428" rx="1"/>
+        <rect x="22" y="175" width="16" height="6" rx="2" fill="#2a2418"/>
+        <path d="M15 55 L30 35 L45 55 Z" fill="#4a4030"/>
+        <ellipse class="lamp-glass" cx="30" cy="48" rx="14" ry="10" fill="#5a5040"/>
+        <rect x="18" y="52" width="24" height="4" rx="1" fill="#3a3428"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="fireworkOverlay"></div>
+  <div id="particles-layer"></div>
+  <div id="float-layer"></div>
+
+  <div id="complimentModal">
+    <div class="modal-card"><p id="complimentText"></p></div>
+  </div>
+
+  <div id="secretOverlay">
+    <div class="modal-card">
+      <p>Знаешь, я всегда улыбаюсь, когда ты пишешь. Эти дни — просто проверка того, как сильно я могу любить. Ты — моя вселенная.</p>
+      <button class="slot-btn" style="margin-top:1.5rem" onclick="document.getElementById('secretOverlay').classList.remove('show')">Закрыть</button>
+    </div>
+  </div>
+
+  <main class="page">
+
+    <header>
+      <p class="line1 display">Для единственной и нежной!</p>
+      <h1 class="display">Скучаю, любимая</h1>
+      <p class="sub">Пусть дорога будет мягкой, а путь — лёгким. Хочу, чтобы тебе было приятно ехать</p>
+    </header>
+
+    <section class="block interactive">
+      <div class="block-title display"><span>ожидание</span>Я жду тебя</div>
+      <div id="timerArea">
+        <div class="timer-grid" id="timerGrid"></div>
+      </div>
+      <p class="thoughts">Мыслей о тебе: <strong id="thoughtsNum">0</strong></p>
+    </section>
+
+    <section class="block slot-wrap interactive" id="slotBlock">
+      <div class="block-title display"><span>удача</span>Казино любви</div>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.25rem">Каждый третий прокрут — три сердца и сюрприз</p>
+      <div class="slot-machine">
+        <div class="slot-reel" id="reel1"><span>🍒</span></div>
+        <div class="slot-reel" id="reel2"><span>🍋</span></div>
+        <div class="slot-reel" id="reel3"><span>🍇</span></div>
+      </div>
+      <button class="slot-btn" id="spinBtn">Крутить</button>
+      <p class="slot-hint" id="spinCount">Прокрутов: 0</p>
+    </section>
+
+    <section class="block wish-block interactive" id="wishBlock">
+      <p class="wish-text display" id="wishText">Пусть сегодня всё сложится легко</p>
+      <p class="wish-tap">нажми — новое пожелание на день</p>
+    </section>
+
+    <section class="block">
+      <div class="block-title display"><span>стихи</span>Слова о любви</div>
+      <div class="poem display">Я помню долгие огни волны,<br>Забытый настоящим, мгновенный сон...<br>Твои глаза — как два бездонных лона,<br>В которых я утонул и не утон.<span class="author">— для тебя</span></div>
+      <div class="poem display">Люблю тебя — и это всё, что знаю.<br>Люблю тебя — и это всё, что есть.<br>Люблю тебя — и пусть весь мир не знает,<br>Как много в этих словах небес.<span class="author">— Ахматова</span></div>
+      <div class="poem display">Ты — запах утра после долгой ночи,<br>Ты — тишина, в которой слышен свет.<br>Без тебя я просто считаю прочие<br>Минуты — до того, как мы снова вместе.<span class="author">— для тебя</span></div>
+      <div class="poem display">Счастлив я быть рядом — даже в мыслях,<br>Счастлив дышать одним с тобой воздухом,<br>Счастлив, что ты есть — не миф,<br>А самое прекрасное на свете.<span class="author">— только для тебя</span></div>
+    </section>
+
+    <section class="block interactive" id="stressBlock">
+      <div class="block-title display"><span>антистресс</span>Лопни пузырьки</div>
+      <p class="stress-counter">Снято напряжение: <strong id="stressCount">0</strong> пузырьков</p>
+      <div class="stress-area" id="stressArea"></div>
+      <div style="text-align:center">
+        <button class="stress-reset" id="stressReset">Новые пузырьки</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const TARGET = new Date('2026-07-14T20:00:00');
+    const FRUITS = ['🍒', '🍋', '🍇', '🍊', '🍑', '🍓', '⭐', '💫'];
+    const HEART = '❤️';
+
+    const compliments = [
+      'Твои глаза — самое тёплое место, куда я хочу возвращаться.',
+      'Запах твоих волос — это дом, даже когда ты далеко.',
+      'Я счастлив быть с тобой — и это самая честная правда.',
+      'Когда смотрю в твои глаза, время останавливается.',
+      'Ты пахнешь солнцем и чем-то, что невозможно описать.',
+      'Рядом с тобой я чувствую себя целым — даже на расстоянии.',
+      'Твой взгляд согревает сильнее любого пледа.',
+      'Я благодарен каждому дню, в котором есть ты.',
+      'С тобой я счастлив по-настоящему — тихо и глубоко.',
+      'Твои глаза хранят всё, ради чего стоит ждать.',
+      'Запах твоей кожи — мой любимый аромат.',
+      'В твоих глазах я вижу всё, о чём мечтал.',
+      'Ты — причина, по которой я улыбаюсь без причины.',
+      'Твой запах — единственное, что хочу запомнить навсегда.',
+      'Твои глаза умнее любых слов и красивее любых картин.',
+      'Я счастлив просто знать, что ты существуешь.',
+      'Твой взгляд — единственное золото, которое мне нужно.',
+      'Ты пахнешь надеждой — и я в неё верю.',
+      'Счастлив каждый раз, когда слышу твой голос.',
+      'Запах тебя — мой якорь в любой суете.',
+      'Твой взгляд лечит всё — даже тоску по тебе.'
+    ];
+
+    const slotCompliments = [
+      'У тебя потрясающие глаза ✨',
+      'Ты сегодня невероятно красива',
+      'С тобой всегда тепло',
+      'Ты пахнешь просто волшебно',
+      'Я счастлив, что ты есть',
+      'Твоя улыбка — лучший приз',
+      'Ты — мой главный джекпот',
+      'Глаза у тебя как звёзды',
+      'Рядом с тобой всё хорошо',
+      'Ты делаешь мир лучше',
+      'Твой запах — мой любимый',
+      'С тобой я на седьмом небе',
+      'Ты — самое красивое, что я знаю',
+      'Твой взгляд согревает',
+      'Я так рад, что ты моя'
+    ];
+
+    const wishes = [
+      'Пусть сегодня всё сложится легко',
+      'Пусть тебя окружает только тепло и забота',
+      'Желаю улыбок, которые идут от сердца',
+      'Пусть этот день подарит маленькое чудо',
+      'Береги себя — ты слишком важна',
+      'Пусть удача идёт рядом сегодня',
+      'Желаю спокойствия и нежности в каждом мгновении',
+      'Пусть всё, что загадаешь, сбудется',
+      'Ты заслуживаешь самого лучшего дня',
+      'Пусть тебя согреет мысль, что я думаю о тебе',
+      'Желаю сил, мягкости и красоты вокруг',
+      'Пусть вечер будет особенно уютным',
+      'Ты — свет. Пусть он не гаснет',
+      'Желаю сладких снов и тёплых утр',
+      'Пусть каждый час приносит радость',
+      'Пусть дорога будет ровной и приятной',
+      'Желаю, чтобы в пути было только хорошее'
+    ];
+
+    let thoughts = parseInt(localStorage.getItem('thoughts')) || Math.floor(Math.random() * 300) + 150;
+    let spinTotal = 0;
+    let stressPopped = 0;
+    let audioCtx;
+    let lampOn = false;
+
+    function chime(freq = 660) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(freq * 1.4, audioCtx.currentTime + 0.1);
+        g.gain.setValueAtTime(0.07, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+        o.start(); o.stop(audioCtx.currentTime + 0.35);
+      } catch(e) {}
+    }
+
+    // Lamppost
+    const lampPost = document.getElementById('lampPost');
+    const lampCone = document.getElementById('lampCone');
+    function positionLampCone() {
+      if (!lampPost) return;
+      const r = lampPost.getBoundingClientRect();
+      lampCone.style.left = (r.left + r.width / 2) + 'px';
+      lampCone.style.top = (r.top - 20) + 'px';
+    }
+    positionLampCone();
+    window.addEventListener('resize', positionLampCone);
+
+    lampPost?.addEventListener('click', () => {
+      lampOn = !lampOn;
+      lampPost.classList.toggle('lit', lampOn);
+      lampCone.classList.toggle('on', lampOn);
+      chime(lampOn ? 440 : 330);
+    });
+
+    // Timer
+    function updateTimer() {
+      const diff = TARGET - Date.now();
+      const area = document.getElementById('timerArea');
+      if (diff <= 0) {
+        area.innerHTML = '<p class="timer-done">Ты уже рядом</p>';
+        return;
+      }
+      const vals = [
+        Math.floor(diff / 86400000),
+        Math.floor((diff / 3600000) % 24),
+        Math.floor((diff / 60000) % 60),
+        Math.floor((diff / 1000) % 60)
+      ];
+      const labels = ['дней', 'часов', 'минут', 'секунд'];
+      let grid = document.getElementById('timerGrid');
+      if (!grid) {
+        area.innerHTML = '<div class="timer-grid" id="timerGrid"></div>';
+        grid = document.getElementById('timerGrid');
+      }
+      vals.forEach((v, i) => {
+        let cell = grid.children[i];
+        if (!cell) {
+          cell = document.createElement('div');
+          cell.className = 'timer-cell';
+          cell.innerHTML = '<div class="num"></div><div class="unit"></div>';
+          cell.addEventListener('click', () => { cell.classList.add('tick'); chime(520); setTimeout(() => cell.classList.remove('tick'), 350); });
+          grid.appendChild(cell);
+        }
+        const num = cell.querySelector('.num');
+        const unit = cell.querySelector('.unit');
+        const str = String(v).padStart(2, '0');
+        if (num.textContent !== str) {
+          num.textContent = str;
+          num.classList.add('tick');
+          setTimeout(() => num.classList.remove('tick'), 350);
+        }
+        unit.textContent = labels[i];
+      });
+    }
+    updateTimer();
+    setInterval(updateTimer, 1000);
+
+    // Thoughts
+    const thoughtsEl = document.getElementById('thoughtsNum');
+    thoughtsEl.textContent = thoughts;
+    function tickThoughts() {
+      thoughts += Math.floor(Math.random() * 2) + 1;
+      thoughtsEl.textContent = thoughts;
+      thoughtsEl.classList.remove('bounce');
+      void thoughtsEl.offsetWidth;
+      thoughtsEl.classList.add('bounce');
+      localStorage.setItem('thoughts', thoughts);
+      setTimeout(tickThoughts, 3000 + Math.random() * 2000);
+    }
+    setTimeout(tickThoughts, 4000);
+
+    // Compliments
+    let modalTimer;
+    function showCompliment(useSlot = false) {
+      const arr = useSlot ? slotCompliments : compliments;
+      document.getElementById('complimentText').textContent = arr[Math.floor(Math.random() * arr.length)];
+      document.getElementById('complimentModal').classList.add('show');
+      chime();
+      clearTimeout(modalTimer);
+      modalTimer = setTimeout(() => document.getElementById('complimentModal').classList.remove('show'), 4200);
+    }
+    document.getElementById('complimentModal').addEventListener('click', e => {
+      if (e.target === e.currentTarget) e.currentTarget.classList.remove('show');
+    });
+
+    // Fireworks — visible full-screen
+    function fireworks() {
+      const overlay = document.getElementById('fireworkOverlay');
+      overlay.classList.add('active');
+      setTimeout(() => overlay.classList.remove('active'), 2500);
+
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      const emojis = ['❤️', '💕', '💖', '✨', '💫', '🌟', '❤️‍🔥'];
+
+      // Burst from center
+      for (let ring = 0; ring < 3; ring++) {
+        setTimeout(() => {
+          for (let i = 0; i < 24; i++) {
+            const p = document.createElement('div');
+            p.className = 'fw-particle';
+            p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+            p.style.left = cx + 'px';
+            p.style.top = cy + 'px';
+            const angle = (i / 24) * Math.PI * 2;
+            const dist = 120 + ring * 80 + Math.random() * 60;
+            p.style.setProperty('--fx', Math.cos(angle) * dist + 'px');
+            p.style.setProperty('--fy', Math.sin(angle) * dist + 'px');
+            p.style.fontSize = (1.2 + Math.random() * 1.5) + 'rem';
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 1800);
+          }
+        }, ring * 200);
+      }
+
+      // Falling hearts
+      for (let i = 0; i < 50; i++) {
+        setTimeout(() => {
+          const h = document.createElement('div');
+          h.className = 'fw-fall';
+          h.textContent = ['❤️', '💕', '✨'][Math.floor(Math.random() * 3)];
+          h.style.left = Math.random() * 100 + 'vw';
+          h.style.top = '-40px';
+          h.style.fontSize = (0.8 + Math.random() * 1.2) + 'rem';
+          h.style.animationDuration = (2 + Math.random() * 2) + 's';
+          document.body.appendChild(h);
+          setTimeout(() => h.remove(), 4000);
+        }, i * 60);
+      }
+
+      const msg = document.createElement('div');
+      msg.className = 'fw-center-msg';
+      msg.textContent = slotCompliments[Math.floor(Math.random() * slotCompliments.length)];
+      document.body.appendChild(msg);
+      setTimeout(() => msg.remove(), 3000);
+
+      // Slot block glow
+      document.getElementById('slotBlock').style.boxShadow = '0 0 60px rgba(255, 160, 80, 0.35), var(--shadow)';
+      setTimeout(() => document.getElementById('slotBlock').style.boxShadow = '', 2500);
+
+      chime(880);
+      setTimeout(() => chime(1100), 150);
+    }
+
+    // Slot
+    function spinReel(reel, final, delay) {
+      return new Promise(resolve => {
+        const span = reel.querySelector('span');
+        let ticks = 0;
+        const max = 18 + Math.floor(Math.random() * 12);
+        const interval = setInterval(() => {
+          span.textContent = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+          span.style.display = 'inline-block';
+          span.style.animation = 'tick 0.05s ease';
+          ticks++;
+          if (ticks >= max) {
+            clearInterval(interval);
+            span.textContent = final;
+            resolve();
+          }
+        }, 55 + delay * 18);
+      });
+    }
+
+    document.getElementById('spinBtn').addEventListener('click', async function() {
+      const btn = this;
+      btn.disabled = true;
+      spinTotal++;
+      document.getElementById('spinCount').textContent = 'Прокрутов: ' + spinTotal;
+
+      const forceWin = spinTotal % 3 === 0;
+      let results;
+      if (forceWin) {
+        results = [HEART, HEART, HEART];
+      } else {
+        results = FRUITS.sort(() => Math.random() - 0.5).slice(0, 3);
+        if (results[0] === results[1] && results[1] === results[2]) {
+          results[2] = FRUITS[(FRUITS.indexOf(results[2]) + 2) % FRUITS.length];
+        }
+      }
+
+      const reels = [document.getElementById('reel1'), document.getElementById('reel2'), document.getElementById('reel3')];
+      reels.forEach(r => r.classList.remove('win'));
+      await Promise.all(reels.map((r, i) => spinReel(r, results[i], i)));
+
+      if (forceWin) {
+        reels.forEach(r => r.classList.add('win'));
+        fireworks();
+        setTimeout(() => showCompliment(true), 400);
+      }
+      btn.disabled = false;
+    });
+
+    // Wishes
+    let wishIdx = 0;
+    document.getElementById('wishBlock').addEventListener('click', () => {
+      const el = document.getElementById('wishText');
+      el.classList.add('fade');
+      setTimeout(() => {
+        wishIdx = (wishIdx + 1) % wishes.length;
+        el.textContent = wishes[wishIdx];
+        el.classList.remove('fade');
+        chime();
+      }, 300);
+    });
+
+    // Anti-stress bubbles
+    function createBubbles() {
+      const area = document.getElementById('stressArea');
+      area.innerHTML = '';
+      const count = window.innerWidth < 600 ? 24 : 40;
+      for (let i = 0; i < count; i++) {
+        const b = document.createElement('div');
+        b.className = 'stress-bubble';
+        b.addEventListener('click', () => {
+          if (b.classList.contains('popped')) return;
+          b.classList.add('popped');
+          stressPopped++;
+          document.getElementById('stressCount').textContent = stressPopped;
+          chime(400 + Math.random() * 200);
+          setTimeout(() => {
+            b.classList.remove('popped');
+            b.style.opacity = '0';
+            setTimeout(() => { b.style.opacity = ''; }, 50);
+          }, 400);
+        });
+        area.appendChild(b);
+      }
+    }
+    createBubbles();
+    document.getElementById('stressReset').addEventListener('click', () => { createBubbles(); chime(500); });
+
+    // Burst + petals
+    function burst(x, y, el) {
+      el.style.transform = 'scale(2)';
+      el.style.opacity = '0';
+      const colors = ['#d4c8b4', '#c4a574', '#8a9470', '#e8e0d4'];
+      for (let i = 0; i < 10; i++) {
+        const p = document.createElement('div');
+        p.className = 'burst';
+        const a = (i / 10) * Math.PI * 2;
+        const d = 30 + Math.random() * 50;
+        p.style.cssText = `left:${x}px;top:${y}px;width:5px;height:5px;background:${colors[i%4]};--bx:${Math.cos(a)*d}px;--by:${Math.sin(a)*d}px`;
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+      setTimeout(() => el.remove(), 400);
+    }
+
+    function spawnFall() {
+      const layer = document.getElementById('particles-layer');
+      const isStar = Math.random() > 0.5;
+      const el = document.createElement('div');
+      el.className = 'fall-item ' + (isStar ? 'star-item' : ('petal' + (Math.random() > 0.5 ? ' alt' : '')));
+      if (isStar) el.textContent = '✦';
+      const sway = 30 + Math.random() * 50;
+      const dur = 12 + Math.random() * 12;
+      const id = 'f' + Date.now() + Math.random().toString(36).slice(2);
+      const style = document.createElement('style');
+      style.textContent = `@keyframes ${id}{to{transform:translateY(105vh) translateX(${sway * (Math.random() > 0.5 ? 1 : -1)}px) rotate(360deg)}}`;
+      document.head.appendChild(style);
+      el.style.cssText = `left:${Math.random()*100}%;top:-30px;animation:${id} ${dur}s linear forwards`;
+      el.addEventListener('click', e => { e.stopPropagation(); burst(e.clientX, e.clientY, el); showCompliment(); });
+      el.addEventListener('animationend', () => { el.remove(); spawnFall(); });
+      layer.appendChild(el);
+    }
+    for (let i = 0; i < 20; i++) setTimeout(spawnFall, i * 350);
+
+    function spawnFloat() {
+      const layer = document.getElementById('float-layer');
+      const isStar = Math.random() > 0.35;
+      const el = document.createElement('div');
+      el.className = 'float-click ' + (isStar ? 'star-item' : 'petal');
+      if (isStar) { el.textContent = '✦'; el.style.fontSize = '18px'; }
+      el.style.left = (10 + Math.random() * 80) + '%';
+      el.style.top = (8 + Math.random() * 78) + '%';
+      el.style.animationDelay = (Math.random() * 3) + 's';
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        burst(e.clientX, e.clientY, el);
+        showCompliment();
+        el.remove();
+        setTimeout(spawnFloat, 600);
+      });
+      layer.appendChild(el);
+    }
+    for (let i = 0; i < 7; i++) spawnFloat();
+
+    // Secret
+    let secretClicks = 0;
+    document.querySelector('.page').addEventListener('click', e => {
+      if (e.target.closest('button, a, .fall-item, .float-click, .wish-block, .slot-machine, .stress-bubble, .timer-cell, #complimentModal, .lamp-post')) return;
+      secretClicks++;
+      if (secretClicks >= 10) {
+        document.getElementById('secretOverlay').classList.add('show');
+        secretClicks = 0;
+      }
+    });
+  </script>
+</body>
+</html>
